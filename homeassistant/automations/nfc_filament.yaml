@@ -1,0 +1,110 @@
+
+# AMS AutoSpool
+# NFC-based filament identification and AMS configuration
+
+alias: AMS - Spoolman NFC filament
+description: Dynamic filament identification and AMS slot selection
+
+triggers:
+  - trigger: event
+    event_type: tag_scanned
+
+actions:
+  # Retrieve Spoolman inventory
+  - action: rest_command.spoolman_get_spools
+    response_variable: spoolman
+
+  - condition: template
+    value_template: '{{ spoolman.status == 200 }}'
+
+  # Identify the spool using its NFC tag
+  - variables:
+      tag: '{{ trigger.event.data.tag_id }}'
+      spool: |-
+        {% set ns = namespace(result=none) %} {% for s in spoolman.content %}
+          {% if not s.archived and
+            (s.extra.get('nfc_tag', 'null') | from_json) == tag %}
+            {% set ns.result = s %}
+          {% endif %}
+        {% endfor %} {{ ns.result }}
+
+  - condition: template
+    value_template: '{{ spool is mapping }}'
+
+  # Define fallback filament temperature profiles
+  - variables:
+      filament_id: '{{ spool.filament.extra.bambu_filament_id | from_json }}'
+      profiles:
+        GFL99:
+          min: 190
+          max: 240
+        GFG99:
+          min: 220
+          max: 270
+
+  - condition: template
+    value_template: |-
+      {{ filament_id in profiles or
+         ('nozzle_min_temp' in spool.filament.extra and
+          'nozzle_max_temp' in spool.filament.extra) }}
+
+  # Prefer temperatures defined in Spoolman
+  - variables:
+      temp_min: |-
+        {{ spool.filament.extra.get(
+          'nozzle_min_temp',
+          profiles.get(filament_id, {}).get('min')
+        ) | int }}
+      temp_max: |-
+        {{ spool.filament.extra.get(
+          'nozzle_max_temp',
+          profiles.get(filament_id, {}).get('max')
+        ) | int }}
+
+  - condition: template
+    value_template: '{{ 0 < temp_min <= temp_max }}'
+
+  # Detect which AMS slot receives the spool
+  - wait_for_trigger:
+      - trigger: state
+        entity_id:
+          - sensor.bambu_lab_ams_2_pro_tray_1
+          - sensor.bambu_lab_ams_2_pro_tray_2
+          - sensor.bambu_lab_ams_2_pro_tray_3
+          - sensor.bambu_lab_ams_2_pro_tray_4
+        attribute: empty
+        from: true
+        to: false
+    timeout: '00:01:00'
+    continue_on_timeout: true
+
+  # Return the spool to storage if no insertion is detected
+  - if:
+      - condition: template
+        value_template: '{{ not wait.completed }}'
+    then:
+      - action: rest_command.spoolman_clear_location
+        data:
+          spool_id: '{{ spool.id }}'
+      - stop: Spool registered in Storage
+
+  # Configure the detected AMS slot
+  - action: bambu_lab.set_filament
+    target:
+      entity_id: '{{ wait.trigger.entity_id }}'
+    data:
+      tray_info_idx: '{{ filament_id }}'
+      tray_color: '{{ spool.filament.color_hex }}FF'
+      tray_type: '{{ spool.filament.material }}'
+      nozzle_temp_min: '{{ temp_min }}'
+      nozzle_temp_max: '{{ temp_max }}'
+
+  # Update spool location and usage timestamps
+  - action: rest_command.spoolman_update_usage
+    data:
+      spool_id: '{{ spool.id }}'
+      first_used: '{{ spool.get(''first_used'') }}'
+      location: AMS Slot {{ state_attr(wait.trigger.entity_id, 'slot') }}
+
+mode: single
+max_exceeded: silent
