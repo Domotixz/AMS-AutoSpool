@@ -1,0 +1,58 @@
+
+# AMS AutoSpool
+# Spoolman REST API commands
+
+# Retrieve all spools
+spoolman_get_spools:
+  url: "http://YOUR_SPOOLMAN_IP:7912/api/v1/spool"
+  method: GET
+  headers:
+    accept: application/json
+  timeout: 10
+
+# Update spool location and usage timestamps
+spoolman_update_usage:
+  url: "http://YOUR_SPOOLMAN_IP:7912/api/v1/spool/{{ spool_id }}"
+  method: PATCH
+  content_type: "application/json"
+  payload: >-
+    {% set timestamp = utcnow().isoformat() %}
+    {% if first_used | default(none) %}
+      {{ {
+        "last_used": timestamp,
+        "location": location
+      } | to_json }}
+    {% else %}
+      {{ {
+        "first_used": timestamp,
+        "last_used": timestamp,
+        "location": location
+      } | to_json }}
+    {% endif %}
+  timeout: 10
+
+# Register filament consumption by weight
+spoolman_use_filament:
+  url: "http://YOUR_SPOOLMAN_IP:7912/api/v1/spool/{{ spool_id }}/use"
+  method: PUT
+  content_type: "application/json"
+  payload: >-
+    {{ {"use_weight": weight | float} | to_json }}
+  timeout: 10
+
+# Return spool to storage
+spoolman_clear_location:
+  url: "http://YOUR_SPOOLMAN_IP:7912/api/v1/spool/{{ spool_id }}"
+  method: PATCH
+  content_type: "application/json"
+  payload: '{"location": "Storage"}'
+  timeout: 10
+
+# Set absolute consumed weight for idempotent accounting
+spoolman_set_used_weight:
+  url: "http://YOUR_SPOOLMAN_IP:7912/api/v1/spool/{{ spool_id }}"
+  method: PATCH
+  content_type: "application/json"
+  payload: >-
+    {{ {"used_weight": used_weight | float} | to_json }}
+  timeout: 10
