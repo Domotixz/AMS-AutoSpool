@@ -1,94 +1,66 @@
 # AMS AutoSpool
 
-Automated NFC-based filament management and consumption tracking for Bambu Lab, Home Assistant and Spoolman.
+**Automated NFC-based filament management and consumption tracking for Bambu Lab, Home Assistant and Spoolman.**
+
+![Version](https://img.shields.io/badge/version-0.1.0--beta-orange)
+![License](https://img.shields.io/badge/license-MIT-blue)
+![Platform](https://img.shields.io/badge/platform-macOS-lightgrey)
+![Home Assistant](https://img.shields.io/badge/Home%20Assistant-compatible-41BDF5)
+![Status](https://img.shields.io/badge/status-early%20beta-orange)
 
 ## Overview
 
-AMS AutoSpool connects Bambu Lab printers, Home Assistant and Spoolman to automate filament identification, AMS configuration, inventory management and filament consumption tracking.
+AMS AutoSpool brings automated filament identification, AMS configuration, inventory management and consumption tracking together in a single system.
 
-Simply scan the NFC tag attached to a filament spool and insert the spool into an available AMS slot.
+Scan your filament spool, insert it into an available AMS slot and start printing.
 
-## Features
+No manual AMS slot selection. No manual consumption calculations. No dependency on original Bambu Lab filament spools.
+
+## Key features
 
 - NFC-based filament identification.
-- Support for third-party filament brands.
 - Automatic AMS slot detection.
-- Automatic filament profile, color and nozzle temperature configuration.
-- Automatic spool location tracking in Spoolman.
-- Automatic filament consumption tracking.
+- Support for third-party filament manufacturers.
+- Automatic filament profile and color configuration.
+- Automatic nozzle temperature configuration.
+- Automatic spool location tracking.
+- Automatic filament consumption accounting.
 - Multi-color print support.
-- Persistent fingerprint storage to prevent repeated file submissions.
+- Persistent print state and fingerprint history.
+- Recovery mechanism for interrupted accounting.
 - Automatic background operation on macOS.
-- No printer firmware modifications required.
+- No printer firmware modifications.
+- No additional dedicated server required when using an existing Home Assistant and Spoolman installation.
 
-## Architecture
+## System architecture
 
-| Component | Purpose |
-|---|---|
-| Bambu Lab P2S | 3D printing |
-| AMS 2 Pro | Filament handling |
-| Bambu Studio | Slicing and print preparation |
-| Python watcher | Extracting filament consumption from 3MF files |
-| Home Assistant | Automation and coordination |
-| Spoolman | Filament inventory management |
-| NFC tags | Unique spool identification |
+```mermaid
+flowchart TD
+    NFC["NFC-tagged filament spool"]
+    APP["Home Assistant Companion App"]
+    HA["Home Assistant"]
+    AMS["Bambu Lab P2S + AMS 2 Pro"]
+    STUDIO["Bambu Studio"]
+    PY["Python watcher"]
+    FILES["Persistent JSON storage"]
+    SM["Spoolman"]
 
-## Tested environment
+    NFC --> APP
+    APP -->|Tag event| HA
+    HA <-->|Bambu Lab integration| AMS
+    STUDIO -->|Temporary 3MF files| PY
+    STUDIO -->|Print job| AMS
+    PY -->|HTTP webhook| HA
+    HA <-->|Read and write| FILES
+    HA <-->|REST API| SM
+```
 
-- Bambu Lab P2S
-- AMS 2 Pro
-- Bambu Studio on macOS
-- Home Assistant Container
-- Bambu Lab Home Assistant integration
-- Spoolman
-- iPhone with Home Assistant Companion App
+## How it works
 
-Compatibility with other printers and operating systems has not yet been verified.
+### 1. Register your filament
 
-## Project status
+Create a filament and spool in Spoolman and associate the spool with a Home Assistant NFC tag.
 
-**Early beta – v0.1.0**
+### 2. Scan and insert
 
-| Functionality | Status |
-|---|---|
-| NFC spool identification | Tested |
-| Automatic AMS configuration | Tested |
-| Spool location tracking | Tested |
-| NFC timeout handling | Tested |
-| Filament consumption extraction | Tested |
-| Multi-color consumption tracking | Tested |
-| Automatic Python startup | Tested |
-| Persistent fingerprint storage | Storage verified |
-| Duplicate prevention after restart | Pending validation |
-| Cancelled print accounting | Pending validation |
-| Interrupted accounting recovery | Pending validation |
-| Home Assistant dashboard | Under development |
-
-## Known limitations
-
-- The Python watcher currently runs on the computer running Bambu Studio.
-- Print data selection is based on the most recently received print file.
-- Consumption tracking uses slicer estimates rather than physical weight measurements.
-- Consumption for cancelled prints is estimated using print progress.
-- Duplicate submissions remain possible if the watcher crashes between sending data and saving its fingerprint.
-- The system relies on correct NFC-based spool registration.
-
-## Installation
-
-Installation instructions and configuration files are currently being prepared.
-
-## Roadmap
-
-- Complete installation documentation.
-- Validate restart and recovery scenarios.
-- Create a dedicated Home Assistant dashboard.
-- Investigate support for additional operating systems and printers.
-- Evaluate packaging as a Home Assistant custom integration.
-
-## Disclaimer
-
-AMS AutoSpool is an independent community project and is not affiliated with Bambu Lab, Home Assistant or Spoolman.
-
-## License
-
-MIT License.
+Scan the NFC tag
