@@ -1,0 +1,320 @@
+
+# AMS AutoSpool
+# Automatic filament consumption tracking and accounting
+
+alias: Bambu - Track filament consumption
+description: Automatic filament consumption accounting in Spoolman
+
+triggers:
+  # Detect print start
+  - trigger: state
+    entity_id: sensor.bambu_lab_p2s_printstatus
+    to: running
+    id: start
+
+  # Track print progress
+  - trigger: state
+    entity_id: sensor.bambu_lab_p2s_printvoortgang
+    id: progress
+
+  # Detect successful print completion
+  - trigger: state
+    entity_id: sensor.bambu_lab_p2s_printstatus
+    to: finish
+    id: completed
+
+  # Detect failed prints
+  - trigger: state
+    entity_id: sensor.bambu_lab_p2s_printstatus
+    to: failed
+    id: failed
+
+  # Recover interrupted accounting after Home Assistant restart
+  - trigger: homeassistant
+    event: start
+    id: restart
+
+actions:
+  # Retrieve persistent active print state
+  - action: shell_command.bambu_get_active_print
+    response_variable: result
+
+  - condition: template
+    value_template: '{{ result.returncode == 0 }}'
+
+  - variables:
+      active: '{{ result.stdout | from_json }}'
+
+  - choose:
+
+      # ==================================================
+      # PHASE 1: PRINT START
+      # ==================================================
+
+      - conditions:
+          - condition: trigger
+            id: start
+
+          # Prevent duplicate registration and registration on resume
+          - condition: template
+            value_template: |
+              {{ active == {} and
+                 trigger.from_state is not none and
+                 trigger.from_state.state not in
+                 ['pause', 'running', 'unknown',
+                  'unavailable', 'offline'] }}
+
+        sequence:
+          # Retrieve the latest slicer consumption data
+          - action: shell_command.bambu_get_latest_print
+            response_variable: result
+
+          - condition: template
+            value_template: '{{ result.returncode == 0 }}'
+
+          # Retrieve the printer's AMS filament mapping
+          - variables:
+              print_data: '{{ result.stdout | from_json }}'
+              mapping: |
+                {{ state_attr(
+                  'sensor.bambu_lab_p2s_taaknaam',
+                  'ams_mapping') }}
+
+          - condition: template
+            value_template: |
+              {{ print_data.get('filaments', []) | count > 0
+                 and mapping is not none }}
+
+          # Retrieve Spoolman inventory
+          - action: rest_command.spoolman_get_spools
+            response_variable: spoolman
+
+          - condition: template
+            value_template: '{{ spoolman.status == 200 }}'
+
+          # Match slicer filament IDs to physical AMS slots
+          # and registered Spoolman spools
+          - variables:
+              usage: >-
+                {% set ns = namespace(items=[]) %} {% for f in
+                print_data.filaments %}
+                  {% set idx = f.id | int - 1 %}
+                  {% if 0 <= idx < mapping | length %}
+                    {% set m = mapping[idx] %}
+                    {% set location =
+                      'AMS Slot ' ~ (m.tray | int + 1) %}
+                    {% set matches = spoolman.content
+                      | selectattr('location', 'defined')
+                      | selectattr('location', 'equalto', location)
+                      | selectattr('archived', 'equalto', false)
+                      | list %}
+                    {% if m.ams == 0 and matches | count == 1 %}
+                      {% set s = matches[0] %}
+                      {% if s.filament.material == f.material %}
+                        {% set ns.items = ns.items + [{
+                          'spool_id': s.id,
+                          'slot': m.tray + 1,
+                          'weight': f.weight
+                        }] %}
+                      {% endif %}
+                    {% endif %}
+                  {% endif %}
+                {% endfor %} {{ ns.items }}
+
+          # Require a valid spool assignment for every filament
+          - condition: template
+            value_template: |
+              {{ usage | count ==
+                 print_data.filaments | count }}
+
+          # Persist the active print and expected consumption
+          - action: shell_command.bambu_save_active_print
+            data:
+              payload: |-
+                {{ {
+                  'fingerprint': print_data.fingerprint,
+                  'start_time': now().isoformat(),
+                  'progress': 0,
+                  'usage': usage
+                } | to_json | base64_encode }}
+            response_variable: saved
+
+          - condition: template
+            value_template: '{{ saved.returncode == 0 }}'
+
+          - action: system_log.write
+            data:
+              level: warning
+              message: |
+                Bambu print consumption registered: {{ usage | to_json }}
+
+      # ==================================================
+      # PHASE 2: PRINT PROGRESS
+      # ==================================================
+
+      - conditions:
+          - condition: trigger
+            id: progress
+
+          - condition: state
+            entity_id: sensor.bambu_lab_p2s_printstatus
+            state: running
+
+          - condition: template
+            value_template: |
+              {{ active.fingerprint is defined
+                 and active.targets is not defined
+                 and trigger.to_state is not none
+                 and is_number(trigger.to_state.state) }}
+
+        sequence:
+          - variables:
+              progress: '{{ trigger.to_state.state | float }}'
+
+          # Accept only valid, non-decreasing progress values
+          - condition: template
+            value_template: |
+              {{ 0 <= progress <= 100
+                 and progress >= active.progress | float(0) }}
+
+          # Persist progress for partial consumption accounting
+          - action: shell_command.bambu_save_active_print
+            data:
+              payload: |-
+                {{ dict(active, progress=progress)
+                   | to_json | base64_encode }}
+
+      # ==================================================
+      # PHASE 3: CONSUMPTION ACCOUNTING AND RECOVERY
+      # ==================================================
+
+      - conditions:
+          - condition: template
+            value_template: |
+              {{ active.fingerprint is defined
+                 and active.usage is defined
+                 and active.usage | count > 0
+                 and (
+                   trigger.id in ['completed', 'failed']
+                   or (
+                     trigger.id == 'restart'
+                     and active.targets is defined
+                   )
+                 ) }}
+
+        sequence:
+          # Calculate absolute target weights only once
+          - if:
+              - condition: template
+                value_template: |
+                  {{ active.targets is not defined }}
+
+            then:
+              # Use full consumption for completed prints
+              # Estimate partial consumption for failed prints
+              - variables:
+                  factor: |-
+                    {{ 1.0 if trigger.id == 'completed'
+                       else (active.progress | float(0)) / 100 }}
+
+              - action: rest_command.spoolman_get_spools
+                response_variable: spoolman
+
+              - condition: template
+                value_template: '{{ spoolman.status == 200 }}'
+
+              # Aggregate consumption by Spoolman spool ID
+              # and calculate absolute consumed weight targets
+              - variables:
+                  targets: >-
+                    {% set ns = namespace(items=[]) %} {% for group in
+                    active.usage
+                      | groupby('spool_id') %}
+                      {% set matches = spoolman.content
+                        | selectattr('id', 'equalto', group.grouper)
+                        | selectattr('archived', 'equalto', false)
+                        | list %}
+                      {% if matches | count == 1 %}
+                        {% set weight = group.list
+                          | sum(attribute='weight') %}
+                        {% set target = matches[0].used_weight
+                          + weight * factor %}
+                        {% set ns.items = ns.items + [{
+                          'spool_id': group.grouper,
+                          'used_weight': target | round(3)
+                        }] %}
+                      {% endif %}
+                    {% endfor %} {{ ns.items }}
+
+              # Require a valid target for every involved spool
+              - condition: template
+                value_template: |
+                  {{ targets | count ==
+                     (active.usage | groupby('spool_id')
+                     | list | count) }}
+
+              # Persist targets before modifying Spoolman
+              # This allows interrupted accounting to be retried
+              # without incrementing consumption twice
+              - action: shell_command.bambu_save_active_print
+                data:
+                  payload: |-
+                    {{ dict(active, targets=targets)
+                       | to_json | base64_encode }}
+                response_variable: saved
+
+              - condition: template
+                value_template: '{{ saved.returncode == 0 }}'
+
+          # Reload persistent accounting targets
+          - action: shell_command.bambu_get_active_print
+            response_variable: result
+
+          - condition: template
+            value_template: '{{ result.returncode == 0 }}'
+
+          - variables:
+              active: '{{ result.stdout | from_json }}'
+
+          - condition: template
+            value_template: |
+              {{ active.targets is defined
+                 and active.targets | count > 0 }}
+
+          # Apply absolute consumed weights to Spoolman
+          - repeat:
+              for_each: '{{ active.targets }}'
+              sequence:
+                - action: rest_command.spoolman_set_used_weight
+                  data:
+                    spool_id: '{{ repeat.item.spool_id }}'
+                    used_weight: '{{ repeat.item.used_weight }}'
+                  response_variable: booking
+
+                # Preserve active state if accounting fails
+                - if:
+                    - condition: template
+                      value_template: '{{ booking.status != 200 }}'
+                  then:
+                    - stop: Spoolman consumption accounting failed
+                      error: true
+
+          # Remove processed data after successful accounting
+          - action: shell_command.bambu_clear_active_print
+            data:
+              fingerprint: '{{ active.fingerprint }}'
+            response_variable: cleared
+
+          - condition: template
+            value_template: '{{ cleared.returncode == 0 }}'
+
+          - action: system_log.write
+            data:
+              level: warning
+              message: >
+                Bambu print consumption successfully recorded: {{ active.targets |
+                to_json }}
+
+# Process events sequentially to prevent concurrent state updates
+mode: queued
+max: 100
