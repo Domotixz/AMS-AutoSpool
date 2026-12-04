@@ -1,0 +1,229 @@
+# AMS AutoSpool – Troubleshooting Guide
+
+## 1. Troubleshooting principles
+
+AMS AutoSpool consists of several independent components. Identify which component is failing before modifying the configuration.
+
+Do not manually execute consumption accounting actions without understanding their effect on the Spoolman inventory.
+
+## 2. Common problems
+
+| Symptom | Component to investigate |
+|---|---|
+| NFC scan does nothing | Home Assistant Companion App |
+| NFC tag is detected but spool is not recognized | Spoolman |
+| AMS slot is not configured | NFC automation |
+| Incorrect filament temperatures | Spoolman filament profile |
+| Removed spool remains assigned to AMS | Spool removal automation |
+| No print data is received | Python watcher or webhook |
+| Print consumption is not registered | Print consumption automation |
+| Incorrect remaining filament weight | Print data or spool mapping |
+| New prints are not registered | Persistent active print state |
+| Watcher stops after logout | macOS LaunchAgent |
+
+## 3. NFC tag is not detected
+
+Open Home Assistant Developer Tools and select Events.
+
+Listen for the following event:
+
+    tag_scanned
+
+Scan the NFC tag.
+
+A successful scan should generate an event containing a tag_id.
+
+If no event is received, the problem occurs before AMS AutoSpool processes the tag.
+
+Some manufacturer NFC or RFID tags cannot trigger automatic scanning through the Home Assistant Companion App, even when they can be read manually.
+
+Use a compatible NFC tag registered through Home Assistant.
+
+## 4. NFC tag is detected but the spool is not recognized
+
+Verify the following properties in Spoolman:
+
+- The spool is not archived.
+- The nfc_tag extra field exists.
+- The field contains the exact Home Assistant tag ID.
+- The NFC identifier is unique.
+
+The nfc_tag field must be configured as a Text field at spool level.
+
+## 5. AMS slot is not configured
+
+Open the trace of the NFC filament automation.
+
+Identify the action or condition where execution stopped.
+
+The automation requires:
+
+- A successful Spoolman API response.
+- A matching spool.
+- A valid Bambu filament identifier.
+- Valid minimum and maximum nozzle temperatures.
+- An AMS tray changing from empty to occupied within 60 seconds.
+
+The spool must be inserted after scanning the NFC tag.
+
+If the timeout expires, the spool location is set to Storage.
+
+## 6. Incorrect filament profile or temperatures
+
+Verify the filament configuration in Spoolman.
+
+Required extra fields:
+
+- bambu_filament_id
+- nozzle_min_temp
+- nozzle_max_temp
+
+The automation provides fallback temperatures for the following profiles:
+
+| Profile | Minimum | Maximum |
+|---|---|---|
+| GFL99 – Generic PLA | 190°C | 240°C |
+| GFG99 – Generic PETG | 220°C | 270°C |
+
+Explicit temperatures configured in Spoolman take precedence over fallback values.
+
+Always use temperatures appropriate for the actual filament.
+
+## 7. Removed spool remains assigned to an AMS slot
+
+Open the trace of the spool removal automation.
+
+Verify that the AMS tray's empty attribute changed from false to true.
+
+Check the corresponding spool location in Spoolman.
+
+Expected location format:
+
+    AMS Slot 1
+
+The automation requires exactly one non-archived spool assigned to the affected slot.
+
+If no matching spool or multiple matching spools are found, the automation stops without modifying the inventory.
+
+## 8. Python watcher is not running
+
+On macOS, execute:
+
+    launchctl list | grep nl.bambu.spoolman
+
+A listed service does not necessarily mean that its process is currently running. Check the PID and exit status.
+
+Inspect the standard output log:
+
+    tail -n 50 ~/bambu_spoolman.log
+
+Inspect the standard error log:
+
+    tail -n 50 ~/bambu_spoolman_error.log
+
+After correcting an identified configuration problem, restart the watcher:
+
+    launchctl kickstart -k gui/$(id -u)/nl.bambu.spoolman
+
+## 9. Python watcher cannot find Bambu Studio files
+
+The watcher monitors the bamboo_model directory inside the macOS temporary directory.
+
+Display the configured temporary directory:
+
+    /usr/bin/python3 -c 'import tempfile; print(tempfile.gettempdir())'
+
+The watcher must run in the same relevant user environment as Bambu Studio.
+
+The reference implementation depends on Bambu Studio creating temporary 3MF files containing:
+
+    Metadata/slice_info.config
+
+Changes to Bambu Studio's internal file structure or temporary file handling may affect compatibility.
+
+## 10. Webhook communication fails
+
+Inspect the Python watcher log.
+
+Verify the following configuration values:
+
+- HA_URL
+- WEBHOOK_ID
+- VERIFY_SSL
+
+The webhook identifier must match the Home Assistant automation.
+
+The computer running the watcher must be able to access Home Assistant.
+
+If certificate verification fails, configure certificate trust. Disabling SSL verification is possible but reduces connection security.
+
+A successful HTTP response indicates that the webhook request was accepted. It does not independently confirm successful filesystem storage.
+
+## 11. Print data is not stored
+
+For a Docker installation with a container named homeassistant, execute:
+
+    docker exec homeassistant ls -lah /config/bambu_prints
+
+Received print data should appear as JSON files with SHA-256 fingerprints as filenames.
+
+If no files are present, inspect the trace of the webhook automation and the result of the bambu_save_print_data shell command.
+
+The directory must exist and be writable.
+
+Python 3 must be available inside the Home Assistant runtime.
+
+## 12. Persistent fingerprint history
+
+Inspect the fingerprint history on macOS:
+
+    cat ~/.bambu_spoolman_sent.json
+
+This file is created after the first successful webhook submission.
+
+The watcher reloads the history during startup.
+
+The startup log reports the number of known fingerprints.
+
+Do not delete the history file during normal operation. Deleting it allows previously processed files to be submitted again.
+
+Fingerprint persistence does not guarantee unique identification of actual printer jobs.
+
+## 13. Print consumption is not registered
+
+Inspect the trace of the print consumption automation.
+
+Print registration requires:
+
+- A transition to the running state.
+- No existing active print.
+- Available slicer consumption data.
+- A valid ams_mapping attribute.
+- Exactly one matching non-archived Spoolman spool per required AMS slot.
+- Matching filament materials.
+
+Every filament entry must have a valid spool assignment.
+
+The automation does not require identical slicer and Spoolman colors.
+
+## 14. Inspecting active print state
+
+For the reference Docker installation, execute:
+
+    docker exec homeassistant cat /config/bambu_prints/active_print.json
+
+The file may contain the following properties:
+
+| Property | Purpose |
+|---|---|
+| fingerprint | Reference to the received print data |
+| start_time | Print registration timestamp |
+| progress | Latest recorded print percentage |
+| usage | Associated spool IDs and expected consumption |
+| targets | Absolute accounting targets |
+
+The targets property is added when consumption accounting begins.
+
+The absence of an active print file is normal when no print is registered and no accounting operation is pending.
+
+##
