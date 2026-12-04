@@ -1,0 +1,50 @@
+
+# AMS AutoSpool
+# Automatic spool removal and storage registration
+
+alias: AMS - Return removed spool to Storage
+description: Updates the Spoolman location when a spool is removed from the AMS
+
+triggers:
+  # Detect spool removal from any AMS slot
+  - trigger: state
+    entity_id:
+      - sensor.bambu_lab_ams_2_pro_tray_1
+      - sensor.bambu_lab_ams_2_pro_tray_2
+      - sensor.bambu_lab_ams_2_pro_tray_3
+      - sensor.bambu_lab_ams_2_pro_tray_4
+    attribute: empty
+    from: false
+    to: true
+
+actions:
+  # Determine the location of the removed spool
+  - variables:
+      location: AMS Slot {{ trigger.from_state.attributes.slot }}
+
+  # Retrieve Spoolman inventory
+  - action: rest_command.spoolman_get_spools
+    response_variable: spoolman
+
+  - condition: template
+    value_template: '{{ spoolman.status == 200 }}'
+
+  # Find the active spool assigned to this AMS slot
+  - variables:
+      spools: |-
+        {{ spoolman.content
+           | selectattr('archived', 'equalto', false)
+           | selectattr('location', 'equalto', location)
+           | list }}
+
+  # Continue only when exactly one matching spool is found
+  - condition: template
+    value_template: '{{ spools | count == 1 }}'
+
+  # Update the spool location to Storage
+  - action: rest_command.spoolman_clear_location
+    data:
+      spool_id: '{{ spools[0].id }}'
+
+mode: queued
+max: 10
