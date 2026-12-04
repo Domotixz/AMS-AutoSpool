@@ -1,20 +1,31 @@
-alias: Bambu Studio - Filamentgegevens ontvangen
-description: Slaat filamentgegevens persistent op als JSON
+
+# AMS AutoSpool
+# Receive and persist filament consumption data from Bambu Studio
+
+alias: Bambu Studio - Receive filament data
+description: Persistently stores filament consumption data as JSON
+
 triggers:
+  # Receive print data from the Python watcher
   - trigger: webhook
     webhook_id: bambu_spoolman_data
     allowed_methods:
       - POST
     local_only: true
+
 conditions:
+  # Validate the SHA-256 fingerprint format
   - condition: template
     value_template: |-
       {{ trigger.json.fingerprint is defined and
          trigger.json.fingerprint is match('^[a-f0-9]{64}$') }}
+
 actions:
+  # Store the received JSON payload using its fingerprint
   - action: shell_command.bambu_save_print_data
     data:
       fingerprint: '{{ trigger.json.fingerprint }}'
       payload: '{{ trigger.json | to_json | base64_encode }}'
+
 mode: queued
 max: 10
