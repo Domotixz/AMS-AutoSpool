@@ -1,0 +1,32 @@
+alias: AMS - Spoel verwijderd naar Storage
+description: Verplaatst verwijderde spoelen in Spoolman naar Storage
+triggers:
+  - trigger: state
+    entity_id:
+      - sensor.bambu_lab_ams_2_pro_tray_1
+      - sensor.bambu_lab_ams_2_pro_tray_2
+      - sensor.bambu_lab_ams_2_pro_tray_3
+      - sensor.bambu_lab_ams_2_pro_tray_4
+    attribute: empty
+    from: false
+    to: true
+actions:
+  - variables:
+      location: AMS Slot {{ trigger.from_state.attributes.slot }}
+  - action: rest_command.spoolman_get_spools
+    response_variable: spoolman
+  - condition: template
+    value_template: '{{ spoolman.status == 200 }}'
+  - variables:
+      spools: |-
+        {{ spoolman.content
+           | selectattr('archived', 'equalto', false)
+           | selectattr('location', 'equalto', location)
+           | list }}
+  - condition: template
+    value_template: '{{ spools | count == 1 }}'
+  - action: rest_command.spoolman_clear_location
+    data:
+      spool_id: '{{ spools[0].id }}'
+mode: queued
+max: 10
