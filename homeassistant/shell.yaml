@@ -1,0 +1,22 @@
+# AMS AutoSpool
+# Home Assistant shell commands
+
+# Store received print data using its unique fingerprint
+bambu_save_print_data: >-
+  python3 -c "import base64,sys,pathlib; pathlib.Path('/config/bambu_prints/' + sys.argv[1] + '.json').write_bytes(base64.b64decode(sys.argv[2]))" {{ fingerprint }} {{ payload }}
+
+# Retrieve the most recently received print data
+bambu_get_latest_print: >-
+  python3 -c "import pathlib; files=[f for f in pathlib.Path('/config/bambu_prints').glob('*.json') if len(f.stem)==64]; print(max(files,key=lambda f:f.stat().st_mtime_ns).read_text() if files else '{}')"
+
+# Persist active print data using atomic file replacement
+bambu_save_active_print: >-
+  python3 -c "import base64,sys,pathlib; p=pathlib.Path('/config/bambu_prints/active_print.json'); t=p.with_suffix('.tmp'); t.write_bytes(base64.b64decode(sys.argv[1])); t.replace(p)" {{ payload }}
+
+# Retrieve the active print data
+bambu_get_active_print: >-
+  python3 -c "import pathlib; p=pathlib.Path('/config/bambu_prints/active_print.json'); print(p.read_text() if p.exists() else '{}')"
+
+# Remove processed print data and active print state
+bambu_clear_active_print: >-
+  python3 -c "import pathlib,re,sys; p=pathlib.Path('/config/bambu_prints'); f=sys.argv[1]; assert re.fullmatch('[a-f0-9]{64}',f); (p/(f+'.json')).unlink(missing_ok=True); (p/'active_print.json').unlink(missing_ok=True)" {{ fingerprint }}
