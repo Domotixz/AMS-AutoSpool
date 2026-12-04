@@ -226,4 +226,89 @@ The targets property is added when consumption accounting begins.
 
 The absence of an active print file is normal when no print is registered and no accounting operation is pending.
 
-##
+## 15. Incorrect filament consumption
+
+AMS AutoSpool uses estimated consumption from Bambu Studio rather than physical weight measurements.
+
+Possible causes of discrepancies include:
+
+- Incorrect spool-to-slot registration.
+- Incorrect initial inventory values.
+- Unrelated slicer metadata being selected.
+- Manual inventory modifications.
+- Multiple plates contained in the slicer metadata.
+- Proportional consumption estimation for failed prints.
+
+The latest received print data is selected by file modification time.
+
+There is currently no guaranteed unique association between that file and the actual printer job.
+
+## 16. Failed or cancelled prints
+
+When the printer reports the failed state, the automation estimates consumption using the latest stored print progress.
+
+    Estimated consumption = Total estimated consumption × Progress / 100
+
+This calculation is applied separately to each filament.
+
+The actual consumption of individual colors may differ significantly.
+
+Cancelled print accounting has not yet been fully validated. A cancellation that does not produce the failed state is not handled by the current failure trigger.
+
+## 17. Interrupted consumption accounting
+
+If accounting is interrupted after absolute targets have been persisted, the active print file retains those targets.
+
+The automation is designed to reload and reapply them after a Home Assistant restart.
+
+Do not manually modify the affected spool weights while accounting is pending.
+
+Recovery is not guaranteed if the print completion event was missed before accounting targets were calculated.
+
+Do not delete active_print.json before establishing whether consumption has already been recorded.
+
+Deleting this file may result in lost accounting information.
+
+## 18. Older print data files remain
+
+Bambu Studio may create multiple temporary files containing identical or similar consumption information.
+
+Different file paths generate different fingerprints.
+
+After successful accounting, AMS AutoSpool removes only the processed fingerprint file and active print state.
+
+Older unrelated JSON files may remain.
+
+Automatic cleanup of unused print metadata is not implemented.
+
+Do not remove files belonging to an active or pending print.
+
+## 19. Reporting an issue
+
+When reporting an issue on GitHub, include:
+
+- AMS AutoSpool version or repository commit.
+- Printer model.
+- AMS model.
+- Bambu Studio version.
+- Operating system version.
+- Home Assistant version and installation type.
+- Bambu Lab integration version.
+- Spoolman version.
+- Description of the problem.
+- Steps to reproduce the problem.
+- Expected and actual behavior.
+- Relevant automation trace.
+- Relevant log messages.
+
+Remove personal information, internal IP addresses, webhook identifiers, usernames and credentials before submitting diagnostic information.
+
+## 20. Validation status
+
+AMS AutoSpool is an early beta project.
+
+The core NFC registration, AMS configuration, spool location management and successful multi-color consumption accounting have been demonstrated on the reference installation.
+
+Duplicate suppression after restart, failed print accounting and interrupted accounting recovery still require further validation.
+
+The troubleshooting procedures are based on the reference implementation and its source code. Not every possible failure scenario has been reproduced independently.
