@@ -4,6 +4,32 @@ All notable changes to AMS AutoSpool will be documented in this file.
 
 The project follows Semantic Versioning.
 
+## [0.2.0-beta] - 2026-12-06
+
+### Added
+
+- Experimental QR code support as an alternative to NFC tags.
+- Interactive Python QR code label generator.
+- Automatic retrieval of filament information from Spoolman.
+- DYMO LabelWriter 400 support.
+- DYMO 99012 and 99017 label formats.
+- Full filament labels and QR-code-only labels.
+- Print preview and direct printing.
+
+### Changed
+
+- Updated README with QR code support.
+- Extended installation documentation.
+- Existing NFC identification remains supported.
+- No changes to the existing Home Assistant automations.
+
+### Known limitations
+
+- QR code scanning and automatic AMS assignment require end-to-end validation.
+- Label printing currently targets macOS and CUPS.
+- Other printer models have not been tested.
+
+
 ## [0.1.0-beta] – Initial beta release (planned)
 
 ### Added
