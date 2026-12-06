@@ -318,3 +318,47 @@ The core workflows have been demonstrated on the reference installation. The pub
 Duplicate suppression after watcher restart, failed and cancelled print accounting, and interrupted accounting recovery require further validation.
 
 For technical details, see the [System Architecture](architecture.md). For diagnostics, see the [Troubleshooting Guide](troubleshooting.md).
+
+
+Optional: QR Code Label Generator
+
+AMS AutoSpool supports experimental QR code identification as an alternative to NFC tags.
+
+Install Python dependencies
+
+python3 -m pip install --user "qrcode[pil]" reportlab==4.4.0
+
+Configuration
+
+Open scripts/spoolman_label.py and configure:
+
+SPOOLMAN = "http://YOUR_SPOOLMAN_IP:7912"
+PRINTER = "YOUR_DYMO_PRINTER_NAME"
+
+To find your printer name on macOS:
+
+lpstat -p
+
+Generate a label
+
+python3 scripts/spoolman_label.py 6
+
+Replace 6 with your Spoolman spool ID.
+
+The interactive menu supports:
+
+DYMO 99012 and 99017 labels
+
+Full filament labels or QR-code-only labels
+
+Print preview or direct printing
+
+Home Assistant integration
+
+The QR code uses the existing nfc_tag field in Spoolman to generate a Home Assistant tag URL.
+
+No additional Home Assistant automation is intended to be required.
+
+Validation status
+
+The label generator is designed for macOS. End-to-end QR scanning and automatic AMS assignment are currently experimental.
