@@ -12,7 +12,7 @@ The following components are required:
 - Bambu Lab integration for Home Assistant
 - Spoolman
 - Home Assistant Companion App
-- Compatible NFC tags
+- Compatible NFC tags for NFC identification, or printed Home Assistant QR codes for experimental QR identification
 
 All components must be operational before installing AMS AutoSpool.
 
@@ -27,7 +27,7 @@ Ensure that:
 - Home Assistant can communicate with the printer.
 - Home Assistant can access the Spoolman REST API.
 - The computer running Bambu Studio can access Home Assistant.
-- NFC tags can trigger Home Assistant `tag_scanned` events.
+- The selected identification method can trigger Home Assistant `tag_scanned` events. Validate QR scanning before relying on it.
 
 ## 3. Configure Spoolman
 
@@ -37,7 +37,7 @@ Open the Spoolman settings and create the following additional fields.
 
 | Key | Type | Purpose |
 |---|---|---|
-| nfc_tag | Text | Unique NFC tag identifier |
+| nfc_tag | Text | Unique Home Assistant tag identifier (NFC or QR) |
 
 ### Filament fields
 
@@ -247,29 +247,96 @@ Persistent fingerprint history:
 
 The fingerprint history file is created after the first successful submission.
 
-## 9. Register NFC tags
+## 9. Register spool identifiers
+
+### NFC identification
 
 Attach a compatible NFC tag to each filament spool.
 
 Register the tag using Home Assistant and copy its tag ID into the corresponding Spoolman spool's `nfc_tag` field.
 
-Each spool must have a unique NFC tag identifier.
+Each spool must have a unique Home Assistant tag identifier.
 
 Ensure that the spool is associated with a correctly configured filament profile in Spoolman.
 
 Not all manufacturer RFID or NFC tags support automatic scanning through the Home Assistant Companion App.
 
+### Optional: QR code label generator
+
+QR identification is an experimental alternative to NFC. The generator uses the existing `nfc_tag` spool field; no additional field or automation is intended to be required.
+
+Create a unique tag in Home Assistant for each QR-identified spool and enter its tag ID in the corresponding Spoolman `nfc_tag` field. An existing NFC tag ID can also be reused for the same spool. Store only the ID, not the complete URL.
+
+The generator encodes the following URL:
+
+```text
+https://www.home-assistant.io/tag/<tag_id>
+```
+
+Manufacturer QR codes that link to product websites are not directly compatible with this workflow.
+
+#### Install the label generator
+
+The supplied `scripts/spoolman_label.py` is designed for macOS with a configured CUPS printer queue. It supports the DYMO LabelWriter 400 reference setup.
+
+Install the dependencies using the same Python interpreter that will run the script:
+
+```bash
+python3 -m pip install --user "qrcode[pil]" reportlab==4.4.0
+```
+
+Open `scripts/spoolman_label.py` and configure:
+
+```python
+SPOOLMAN = "http://YOUR_SPOOLMAN_IP:7912"
+PRINTER = "YOUR_DYMO_PRINTER_NAME"
+```
+
+Find the printer queue name and its supported media options:
+
+```bash
+lpstat -p
+lpoptions -p YOUR_DYMO_PRINTER_NAME -l
+```
+
+The supplied script uses these media settings:
+
+| DYMO label | PDF dimensions (mm) | CUPS PageSize | QR size (mm) |
+|---|---|---|---|
+| 99012 | 88.9 × 36 | `w102h252` | 30 × 30 |
+| 99017 | 50.8 × 12.7 | `w36h144` | 11 × 11 |
+
+The 99017 dimensions correspond to the reference printer driver's 36 × 144 point page size. QR dimensions include the white border. Verify that your printer queue supports the listed media codes before printing. Load the matching physical label roll.
+
+#### Generate and print a label
+
+From the repository root, run:
+
+```bash
+python3 scripts/spoolman_label.py 6
+```
+
+Replace `6` with the desired Spoolman spool ID. The script retrieves the filament details and registered tag ID from Spoolman.
+
+Select the label format, then choose a full filament label or QR code only. Finally, select Preview, Print directly, or Cancel. Preview opens the PDF in macOS and asks for print confirmation in Terminal. Direct printing submits one label without an additional confirmation.
+
+#### Validate QR identification
+
+Scan the generated QR code with the phone camera and open the Home Assistant tag link. Verify that Home Assistant receives a `tag_scanned` event containing the registered tag ID (Developer Tools > Events).
+
+The existing automation is intended to handle this event in the same way as an NFC scan. Verify the complete spool assignment workflow before relying on QR identification. Physical print quality, small-label scan reliability and end-to-end QR assignment have not yet been fully validated.
+
 ## 10. First spool registration
 
 1. Ensure that an AMS slot is empty.
-2. Scan the NFC tag attached to the filament spool.
+2. Scan the NFC tag attached to the filament spool, or scan its Home Assistant QR code and open the tag link (experimental).
 3. Insert the spool into the empty AMS slot within 60 seconds.
 4. Verify the material, color and temperature configuration.
 5. Verify the corresponding spool location in Spoolman.
 
 If no spool insertion is detected within 60 seconds, the spool location is set to Storage.
 
-Only one NFC registration can be processed at a time.
+Only one tag registration can be processed at a time.
 
 ## 11. First print
 
@@ -291,6 +358,7 @@ Verify that the recorded consumption matches the slicer estimates.
 
 - The reference implementation supports one AMS with four slots.
 - External spool consumption is not currently supported.
+- QR identification is experimental; printer media options may differ by driver, and small QR codes require scan validation.
 - The most recently received slicer file is used. There is no guaranteed unique association between that file and the actual print job.
 - Avoid slicing unrelated projects immediately before starting a previously sliced print.
 - Multi-plate projects have not been validated. The watcher collects filament data from all plates contained in the metadata.
@@ -315,50 +383,6 @@ Keep HTTPS certificate verification enabled whenever possible. Submitted metadat
 
 The core workflows have been demonstrated on the reference installation. The published configuration has not yet been validated through an independent clean installation.
 
-Duplicate suppression after watcher restart, failed and cancelled print accounting, and interrupted accounting recovery require further validation.
+Duplicate suppression after watcher restart, failed and cancelled print accounting, interrupted accounting recovery, and end-to-end QR identification require further validation. The QR label generator has not been independently validated on a clean installation.
 
 For technical details, see the [System Architecture](architecture.md). For diagnostics, see the [Troubleshooting Guide](troubleshooting.md).
-
-
-Optional: QR Code Label Generator
-
-AMS AutoSpool supports experimental QR code identification as an alternative to NFC tags.
-
-Install Python dependencies
-
-python3 -m pip install --user "qrcode[pil]" reportlab==4.4.0
-
-Configuration
-
-Open scripts/spoolman_label.py and configure:
-
-SPOOLMAN = "http://YOUR_SPOOLMAN_IP:7912"
-PRINTER = "YOUR_DYMO_PRINTER_NAME"
-
-To find your printer name on macOS:
-
-lpstat -p
-
-Generate a label
-
-python3 scripts/spoolman_label.py 6
-
-Replace 6 with your Spoolman spool ID.
-
-The interactive menu supports:
-
-DYMO 99012 and 99017 labels
-
-Full filament labels or QR-code-only labels
-
-Print preview or direct printing
-
-Home Assistant integration
-
-The QR code uses the existing nfc_tag field in Spoolman to generate a Home Assistant tag URL.
-
-No additional Home Assistant automation is intended to be required.
-
-Validation status
-
-The label generator is designed for macOS. End-to-end QR scanning and automatic AMS assignment are currently experimental.
