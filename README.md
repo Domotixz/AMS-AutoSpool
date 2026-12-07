@@ -16,7 +16,7 @@ Follow the [installation guide](docs/installation.md) to set up Home Assistant, 
 
 ## Optional QR codes
 
-If you want to scan spools without NFC tags, the included [label generator](scripts/spoolman_label.py) can print a Home Assistant QR code for each spool using its registered tag ID in Spoolman. Scan the label with your phone camera and open the Home Assistant tag link. Manufacturer QR codes that open a product page require a separate Home Assistant QR label for this workflow.
+If you want to scan spools without NFC tags, the included label generator can print a Home Assistant QR code for each spool using its registered tag ID in Spoolman. Scan the label with your phone camera and open the Home Assistant tag link. Manufacturer QR codes that open a product page require a separate Home Assistant QR label for this workflow.
 
 The macOS label generator supports the DYMO LabelWriter 400 with 99012 and 99017 labels. It can generate full filament labels or QR-only labels, with preview or direct printing. See the [QR setup instructions](docs/installation.md#optional-qr-code-label-generator) for dependencies and usage.
 
