@@ -75,6 +75,7 @@ actions:
           # Retrieve the printer's AMS filament mapping
           - variables:
               print_data: '{{ result.stdout | from_json }}'
+              print_name: "{{ states('sensor.bambu_lab_p2s_taaknaam') }}"
               mapping: |
                 {{ state_attr(
                   'sensor.bambu_lab_p2s_taaknaam',
@@ -133,6 +134,7 @@ actions:
               payload: |-
                 {{ {
                   'fingerprint': print_data.fingerprint,
+                  'print_name': print_name,
                   'start_time': now().isoformat(),
                   'progress': 0,
                   'usage': usage
@@ -146,7 +148,9 @@ actions:
             data:
               level: warning
               message: |
-                Bambu print consumption registered: {{ usage | to_json }}
+                Bambu print consumption registered:
+                Print: {{ print_name }}
+                {{ usage | to_json }}
 
       # ==================================================
       # PHASE 2: PRINT PROGRESS
@@ -253,14 +257,47 @@ actions:
                      (active.usage | groupby('spool_id')
                      | list | count) }}
 
+              - variables:
+                  booking_details: >-
+                    {% set ns = namespace(items=[]) %}
+                    {% for t in targets %}
+                      {% set s = (spoolman.content
+                        | selectattr('id', 'equalto', t.spool_id)
+                        | list | first) %}
+                      {% set delta =
+                        (t.used_weight - s.used_weight) | round(3) %}
+                      {% set vendor =
+                        s.filament.get('vendor') or {} %}
+                      {% set remaining =
+                        s.get('remaining_weight') %}
+                      {% set ns.items = ns.items + [{
+                        'spool_id': t.spool_id,
+                        'filament': (
+                          vendor.get('name', '') ~ ' ' ~
+                          s.filament.get('name', '')
+                        ) | trim,
+                        'print_weight': delta,
+                        'used_weight': t.used_weight,
+                        'remaining_weight': (
+                          (remaining - delta) | round(3)
+                          if is_number(remaining) else none
+                        )
+                      }] %}
+                    {% endfor %}
+                    {{ ns.items }}
+
               # Persist targets before modifying Spoolman
               # This allows interrupted accounting to be retried
               # without incrementing consumption twice
               - action: shell_command.bambu_save_active_print
                 data:
                   payload: |-
-                    {{ dict(active, targets=targets)
-                       | to_json | base64_encode }}
+                    {{ dict(
+                         active,
+                         targets=targets,
+                         booking_details=booking_details,
+                         print_result=trigger.id
+                       ) | to_json | base64_encode }}
                 response_variable: saved
 
               - condition: template
@@ -311,9 +348,26 @@ actions:
           - action: system_log.write
             data:
               level: warning
-              message: >
-                Bambu print consumption successfully recorded: {{ active.targets |
-                to_json }}
+              message: |
+                Bambu print consumption successfully recorded:
+                Print: {{ active.get('print_name', 'Unknown') }}
+                Result: {{ active.get('print_result', 'Unknown') }}
+                {% if active.booking_details is defined %}
+                {% for s in active.booking_details %}
+                Spool {{ s.spool_id }} - {{ s.filament }}
+                  Consumption this print: {{ s.print_weight }} g
+                  Cumulative consumption: {{ s.used_weight }} g
+                  Remaining: {{ (s.remaining_weight ~ ' g')
+                    if s.remaining_weight is not none
+                    else 'Unknown' }}
+                {% endfor %}
+                Total this print: {{
+                  active.booking_details
+                  | sum(attribute='print_weight')
+                  | round(3) }} g
+                {% else %}
+                {{ active.targets | to_json }}
+                {% endif %}
 
 # Process events sequentially to prevent concurrent state updates
 mode: queued
