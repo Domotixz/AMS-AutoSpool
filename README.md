@@ -21,3 +21,7 @@ If you want to scan spools without NFC tags, the included label generator can pr
 The macOS label generator supports the DYMO LabelWriter 400 with 99012 and 99017 labels. It can generate full filament labels or QR-only labels, with preview or direct printing. See the [QR setup instructions](docs/installation.md#optional-qr-code-label-generator) for dependencies and usage.
 
 QR spool assignment is experimental and still requires end-to-end validation.
+
+## Optional graphical Label Manager (Java)
+
+The Java Swing Label Manager provides a single window for selecting a tagged spool from Spoolman, choosing DYMO 99012 or 99017, selecting a full label or QR-only label, and previewing or printing it. Java 8 or newer is required; Python is not required for this label tool. The macOS app and JAR were tested by the maintainer on macOS 12.6 with Java 8. Printing uses CUPS, so Windows printing is not supported by this implementation. See the [Java Label Manager instructions](docs/installation.md#optional-java-label-manager). Distribution files are pending upload.
