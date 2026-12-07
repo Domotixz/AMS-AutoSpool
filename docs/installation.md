@@ -361,6 +361,7 @@ Verify that the recorded consumption matches the slicer estimates.
 - The reference implementation supports one AMS with four slots.
 - External spool consumption is not currently supported.
 - QR identification is experimental; printer media options may differ by driver, and small QR codes require scan validation.
+- Prints started directly on the printer without fresh metadata from the monitored Bambu Studio instance are not reliably supported. Accounting may be skipped or stale metadata may be used. Start prints from Bambu Studio.
 - The most recently received slicer file is used. There is no guaranteed unique association between that file and the actual print job.
 - Avoid slicing unrelated projects immediately before starting a previously sliced print.
 - Multi-plate projects have not been validated. The watcher collects filament data from all plates contained in the metadata.
