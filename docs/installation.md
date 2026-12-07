@@ -1,5 +1,7 @@
 # AMS AutoSpool – Installation Guide
 
+See the [project README](../README.md) for an overview of NFC filament management and optional QR labels.
+
 ## 1. Prerequisites
 
 The following components are required:
