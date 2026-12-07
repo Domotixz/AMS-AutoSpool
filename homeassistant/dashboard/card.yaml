@@ -1,0 +1,3 @@
+type: custom:ams-spoelen-kaart
+entity: sensor.ams_autospool_slots
+title: AMS 2 Pro
