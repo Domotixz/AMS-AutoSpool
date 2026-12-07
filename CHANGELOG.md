@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.1-beta (2026-12-07)
+
+- Added per-print consumption logs with task name, result, spool ID, filament name, individual and total print consumption, cumulative consumption and calculated remaining weight.
+- Persisted logging details alongside absolute accounting targets for recovery.
+- Documented the risk of missing or incorrect accounting for prints started directly on the printer.
+- Maintainer verified the new logging on a completed single-color print. Recovery and failed-print logging remain unvalidated.
+
 ## v0.3.0-beta (2026-12-07)
 
 - Added a Java 8+ Swing QR Label Manager, tested by the maintainer on macOS 12.6 as both an app and JAR.
