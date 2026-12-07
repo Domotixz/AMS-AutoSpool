@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Added a Java 8+ Swing QR Label Manager, tested by the maintainer on macOS 12.6 as both an app and JAR.
+- Single-window spool selection, label format and content selection, preview and CUPS printing.
+- Distribution files pending upload; QR assignment remains experimental.
+
+
 All notable changes to AMS AutoSpool will be documented in this file.
 
 The project follows Semantic Versioning.
