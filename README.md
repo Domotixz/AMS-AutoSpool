@@ -1,37 +1,23 @@
-## QR Code Support
+# AMS AutoSpool
 
-AMS AutoSpool can use Home Assistant QR codes as an alternative to NFC tags.
+AMS AutoSpool uses NFC tags to manage individual filament spools in Spoolman and configure Bambu Lab AMS slots through Home Assistant.
 
-The included Python label generator retrieves filament information directly from Spoolman and generates a QR code based on the registered tag ID.
+## Manage filament with NFC
 
-### Features
+1. Register a Home Assistant NFC tag and link its ID to the spool in Spoolman.
+2. Scan the tag, then insert the spool into an empty AMS slot within 60 seconds.
+3. Home Assistant retrieves the spool's filament profile, configures the AMS slot with its material, color and nozzle temperature range, and records the spool's location in Spoolman.
 
-- NFC-free spool identification
-- Automatic QR code generation from Spoolman
-- DYMO LabelWriter 400 support
-- DYMO 99012 and 99017 label formats
-- Full filament labels or QR-code-only labels
-- Print preview or direct printing
-- Designed to work with the existing Home Assistant automation
+Each spool has its own record, so you can track two rolls of the same filament separately. The setup also uses Bambu Studio slicer estimates to deduct filament consumption from the corresponding Spoolman records after a completed print.
 
-This provides an alternative for filament spools without compatible NFC tags.
+## Installation
 
-### Requirements
+Follow the [installation guide](docs/installation.md) to set up Home Assistant, Spoolman, and Bambu Studio. The reference setup uses a Bambu Lab P2S with an AMS 2 Pro.
 
-- macOS
-- Python 3
-- Spoolman
-- Home Assistant Companion App
-- Python packages: `qrcode[pil]` and `reportlab`
+## Optional QR codes
 
-### Usage
+If you want to scan spools without NFC tags, the included [label generator](scripts/spoolman_label.py) can print a Home Assistant QR code for each spool using its registered tag ID in Spoolman. Scan the label with your phone camera and open the Home Assistant tag link. Manufacturer QR codes that open a product page require a separate Home Assistant QR label for this workflow.
 
-```bash
-python3 spoolman_label.py 6
-```
+The macOS label generator supports the DYMO LabelWriter 400 with 99012 and 99017 labels. It can generate full filament labels or QR-only labels, with preview or direct printing. See the [QR setup instructions](docs/installation.md#optional-qr-code-label-generator) for dependencies and usage.
 
-Replace `6` with the desired Spoolman spool ID.
-
-### Status
-
-Experimental QR code support. End-to-end scanning and automatic spool assignment require validation.
+QR spool assignment is experimental and still requires end-to-end validation.
