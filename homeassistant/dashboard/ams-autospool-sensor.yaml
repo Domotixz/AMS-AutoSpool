@@ -1,0 +1,40 @@
+template:
+  - triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: time_pattern
+        minutes: "/1"
+    actions:
+      - action: rest_command.spoolman_get_spools
+        response_variable: spoolman
+        continue_on_error: true
+      - variables:
+          records: "{{ spoolman.content if spoolman is defined and spoolman.status == 200 and spoolman.content is sequence and spoolman.content is not string and spoolman.content is not mapping else none }}"
+    sensor:
+      - name: AMS AutoSpool Slots
+        unique_id: ams_autospool_dashboard_slots
+        default_entity_id: sensor.ams_autospool_slots
+        availability: "{{ records is not none }}"
+        state: "{{ 'online' if records is not none else 'offline' }}"
+        attributes:
+          slots: >-
+            {% set result = namespace(slots=[]) %}
+            {% for number in range(1, 5) %}
+              {% set matches = (records or [])
+                | selectattr('location', 'defined')
+                | selectattr('location', 'eq', 'AMS Slot ' ~ number)
+                | selectattr('archived', 'eq', false) | list %}
+              {% set slot = {'number': number, 'status': 'unassigned' if not matches else 'conflict'} %}
+              {% if matches | count == 1 %}
+                {% set spool = matches[0] %}
+                {% set filament = spool.filament %}
+                {% set slot = dict(number=number, status='assigned',
+                  name=filament.name | default(none), material=filament.material | default(none),
+                  brand=(filament.vendor or {}).get('name') if filament.vendor is defined else none,
+                  color=filament.color_hex | default(none),
+                  remaining=spool.remaining_weight | default(none),
+                  initial=spool.initial_weight | default(none, true) or filament.weight | default(none)) %}
+              {% endif %}
+              {% set result.slots = result.slots + [slot] %}
+            {% endfor %}
+            {{ result.slots }}
