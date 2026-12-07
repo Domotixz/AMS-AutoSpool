@@ -243,6 +243,16 @@ The latest received print data is selected by file modification time.
 
 There is currently no guaranteed unique association between that file and the actual printer job.
 
+### Reading consumption logs (v0.3.1-beta)
+
+In Home Assistant system logs, search for `Bambu print consumption successfully recorded`. The entry includes the print name, result, spool ID, filament name, consumption for this print, cumulative consumption, calculated remaining weight and total consumption for the print. For Docker:
+
+    docker logs --since 2h homeassistant 2>&1 | grep -A 15 "Bambu print consumption successfully recorded"
+
+The cumulative value is not the weight of the individual print. Remaining weight is calculated from the inventory before accounting, not independently read back after the update. Older pending accounting records may still produce the previous cumulative-only log format.
+
+Prints started directly on the printer without fresh Bambu Studio metadata are not reliably accounted for: accounting may be skipped or stale metadata may be selected. Start prints from the monitored Bambu Studio instance.
+
 ## 16. Failed or cancelled prints
 
 When the printer reports the failed state, the automation estimates consumption using the latest stored print progress.
