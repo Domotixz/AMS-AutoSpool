@@ -388,3 +388,9 @@ The core workflows have been demonstrated on the reference installation. The pub
 Duplicate suppression after watcher restart, failed and cancelled print accounting, interrupted accounting recovery, and end-to-end QR identification require further validation. The QR label generator has not been independently validated on a clean installation.
 
 For technical details, see the [System Architecture](architecture.md). For diagnostics, see the [Troubleshooting Guide](troubleshooting.md).
+
+## Optional Java Label Manager
+
+The graphical Java Swing alternative to the Python label generator requires Java 8 or newer and a configured CUPS printer queue. The macOS app and JAR were tested by the maintainer on macOS 12.6 with Java 8. Distribution files are pending upload.
+
+Once available, extract the macOS ZIP and open the app in Finder, or run the standalone JAR with `java -jar AMS-AutoSpool-Java8.jar`. The app is unsigned and does not bundle Java. Enter your Spoolman URL and CUPS printer queue name, refresh the spool list, select a spool with a registered `nfc_tag`, choose the label format and content, then select preview or print. The application remembers the server and printer settings. Preview opens the PDF in the system viewer. Printing uses `lp` and the media codes documented above. The GUI is currently in Dutch. No Python dependencies are required for this label tool; the existing Bambu Studio watcher still requires Python. No Home Assistant automation changes are required for label generation. End-to-end QR assignment remains experimental; other operating systems and printer drivers have not been validated.
