@@ -124,7 +124,7 @@ The project follows Semantic Versioning.
 ### Known limitations
 
 - One AMS unit with four slots.
-- macOS-based Python watcher.
+- Python watcher metadata discovery validated on macOS only; other desktop platforms remain unvalidated.
 - No external spool accounting.
 - No guaranteed unique print job correlation.
 - No validated multi-plate support.
@@ -144,7 +144,7 @@ The project follows Semantic Versioning.
 - Dedicated Home Assistant filament management dashboard.
 - Improved print job correlation.
 - Improved print metadata cleanup.
-- Cross-platform watcher support.
+- Validate watcher metadata discovery and automatic startup on additional operating systems.
 - Multiple AMS support.
 - External spool support.
 - Layer-specific consumption accounting.
