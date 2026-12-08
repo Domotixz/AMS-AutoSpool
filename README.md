@@ -12,7 +12,9 @@ Each spool has its own record, so you can track two rolls of the same filament s
 
 ## Installation
 
-Follow the [installation guide](docs/installation.md) to set up Home Assistant, Spoolman, and Bambu Studio. The reference setup uses a Bambu Lab P2S with an AMS 2 Pro.
+Follow the [installation guide](docs/installation.md). The core filament management features require Home Assistant, the Bambu Lab integration, Spoolman and compatible printer/AMS hardware. The reference setup uses a Bambu Lab P2S with an AMS 2 Pro.
+
+No particular desktop operating system is required for NFC identification, AMS configuration, spool inventory or the dashboard. Automatic print consumption tracking additionally uses Bambu Studio and a Python watcher on the computer running the slicer. The watcher uses standard Python libraries; its Bambu Studio file discovery has been validated on macOS only. Other desktop platforms have not yet been validated.
 
 ## Optional AMS spool dashboard
 
@@ -22,10 +24,10 @@ See the [AMS dashboard setup](docs/ams-dashboard.md) to display the assigned spo
 
 If you want to scan spools without NFC tags, the included label generator can print a Home Assistant QR code for each spool using its registered tag ID in Spoolman. Scan the label with your phone camera and open the Home Assistant tag link. Manufacturer QR codes that open a product page require a separate Home Assistant QR label for this workflow.
 
-The macOS label generator supports the DYMO LabelWriter 400 with 99012 and 99017 labels. It can generate full filament labels or QR-only labels, with preview or direct printing. See the [QR setup instructions](docs/installation.md#optional-qr-code-label-generator) for dependencies and usage.
+The optional Python label generator supports the DYMO LabelWriter 400 with 99012 and 99017 labels. It can generate full filament labels or QR-only labels, with preview or direct printing. See the [QR setup instructions](docs/installation.md#optional-qr-code-label-generator) for dependencies and usage.
 
 QR spool assignment is experimental and still requires end-to-end validation.
 
 ## Optional graphical Label Manager (Java)
 
-The Java Swing Label Manager provides a single window for selecting a tagged spool from Spoolman, choosing DYMO 99012 or 99017, selecting a full label or QR-only label, and previewing or printing it. Java 8 or newer is required; Python is not required for this label tool. The macOS app and JAR were tested by the maintainer on macOS 12.6 with Java 8. Printing uses CUPS, so Windows printing is not supported by this implementation. See the [Java Label Manager instructions](docs/installation.md#optional-java-label-manager). [Download the Java Label Manager (v0.3.0-beta)](https://github.com/Domotixz/AMS-AutoSpool/releases/tag/v0.3.0-beta).
+The Java Swing Label Manager provides a single window for selecting a tagged spool from Spoolman, choosing DYMO 99012 or 99017, selecting a full label or QR-only label, and previewing or printing it. Java 8 or newer is required; Python is not required for this label tool. Printing uses CUPS; platform-specific installation and tested environments are described in the linked instructions. See the [Java Label Manager instructions](docs/installation.md#optional-java-label-manager). [Download the Java Label Manager (v0.3.0-beta)](https://github.com/Domotixz/AMS-AutoSpool/releases/tag/v0.3.0-beta).
