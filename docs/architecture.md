@@ -6,7 +6,7 @@ AMS AutoSpool is an event-driven filament management system integrating Bambu La
 
 The system consists of loosely coupled components communicating through Home Assistant events, the Bambu Lab integration, HTTP webhooks and REST API requests.
 
-No modifications to the printer firmware are required.
+No modifications to the printer firmware are required. The core Home Assistant and Spoolman workflows do not depend on the desktop operating system. The slicer watcher is needed only for automatic consumption tracking.
 
 ## 2. Design objectives
 
@@ -33,7 +33,7 @@ No modifications to the printer firmware are required.
 | Bambu Studio | Slicing and consumption estimation |
 | Python watcher | Metadata extraction and transmission |
 | Spoolman | Central filament inventory |
-| macOS LaunchAgent | Python watcher lifecycle management |
+| Optional process supervisor (macOS LaunchAgent in reference setup) | Python watcher lifecycle management |
 
 ## 4. Communication interfaces
 
@@ -103,7 +103,7 @@ Ambiguous assignments are not modified.
 
 Bambu Studio generates temporary 3MF files during slicing and print preparation.
 
-The Python watcher recursively monitors the bamboo_model directory inside the macOS temporary directory.
+The Python watcher recursively monitors the `bamboo_model` directory inside the temporary directory returned by Python's `tempfile.gettempdir()`. The metadata location has been validated on macOS; other platforms remain unvalidated.
 
 A 3MF file is a ZIP-based archive.
 
@@ -302,7 +302,7 @@ Potential architectural improvements include:
 - Multiple AMS support.
 - External spool support.
 - Improved metadata lifecycle management.
-- Cross-platform Python watcher.
+- Validate slicer metadata discovery and watcher startup on additional operating systems.
 - Dedicated Home Assistant dashboard.
 - Native Home Assistant integration.
 - Automated integration and recovery testing.
