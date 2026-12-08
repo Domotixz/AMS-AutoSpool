@@ -19,7 +19,7 @@ Do not manually execute consumption accounting actions without understanding the
 | Print consumption is not registered | Print consumption automation |
 | Incorrect remaining filament weight | Print data or spool mapping |
 | New prints are not registered | Persistent active print state |
-| Watcher stops after logout | macOS LaunchAgent |
+| Watcher stops after logout | Watcher process supervisor (LaunchAgent on macOS) |
 
 ## 3. NFC tag is not detected
 
@@ -127,7 +127,7 @@ After correcting an identified configuration problem, restart the watcher:
 
 ## 9. Python watcher cannot find Bambu Studio files
 
-The watcher monitors the bamboo_model directory inside the macOS temporary directory.
+The watcher monitors the `bamboo_model` directory inside the temporary directory returned by Python's `tempfile.gettempdir()`. The reference metadata location has been validated on macOS only.
 
 Display the configured temporary directory:
 
@@ -175,7 +175,7 @@ Python 3 must be available inside the Home Assistant runtime.
 
 ## 12. Persistent fingerprint history
 
-Inspect the fingerprint history on macOS:
+Inspect the fingerprint history in the watcher user's home directory (Unix-like shell example):
 
     cat ~/.bambu_spoolman_sent.json
 
