@@ -1,5 +1,7 @@
 # AMS AutoSpool – System Architecture
 
+![AMS AutoSpool system architecture](../architecture.png)
+
 ## 1. Introduction
 
 AMS AutoSpool is an event-driven filament management system integrating Bambu Lab, Home Assistant, Bambu Studio and Spoolman.
