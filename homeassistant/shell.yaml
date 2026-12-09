@@ -20,3 +20,6 @@ bambu_get_active_print: >-
 # Remove processed print data and active print state
 bambu_clear_active_print: >-
   python3 -c "import pathlib,re,sys; p=pathlib.Path('/config/bambu_prints'); f=sys.argv[1]; assert re.fullmatch('[a-f0-9]{64}',f); (p/(f+'.json')).unlink(missing_ok=True); (p/'active_print.json').unlink(missing_ok=True)" {{ fingerprint }}
+
+# Record confirmed spool consumption in SQLite
+bambu_record_spool_history: "python3 /config/ams_autospool_history.py '{{ payload }}'"
