@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added an optional read-only SQLite print history web dashboard with a dark Dutch interface, statistics, charts, filters, sorting, CSV export and automatic refresh.
+- Added Docker Compose deployment on host port 8288 and installation documentation.
+
 ## v0.3.1-beta (2026-12-07)
 
 - Added per-print consumption logs with task name, result, spool ID, filament name, individual and total print consumption, cumulative consumption and calculated remaining weight.
