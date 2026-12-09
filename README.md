@@ -20,7 +20,11 @@ No particular desktop operating system is required for NFC identification, AMS c
 
 See the [AMS dashboard setup](docs/ams-dashboard.md) to display the assigned spools and remaining filament in Home Assistant.
 
-## Optional print history dashboard
+## Print History & Analytics
+
+![AMS AutoSpool print history dashboard](ams-autospool-dashboard.png)
+
+*Live dashboard from the reference installation (Dutch interface).*
 
 View recorded filament consumption in a dark browser dashboard with statistics, charts, filters and CSV export. The optional Docker service reads an existing SQLite booking database without modifying it. See the [history dashboard guide](docs/history-dashboard.md).
 
