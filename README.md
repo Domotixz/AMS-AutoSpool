@@ -1,3 +1,5 @@
+![AMS AutoSpool – Smart Filament Management & Print Analytics](banner.png)
+
 # AMS AutoSpool
 
 AMS AutoSpool uses NFC tags to manage individual filament spools in Spoolman and configure Bambu Lab AMS slots through Home Assistant.
