@@ -336,6 +336,31 @@ actions:
                     - stop: Spoolman consumption accounting failed
                       error: true
 
+                - variables:
+                    history_item: |-
+                      {{ active.booking_details | default([])
+                         | selectattr('spool_id', 'equalto', repeat.item.spool_id)
+                         | first | default(none) }}
+                - if:
+                    - condition: template
+                      value_template: '{{ history_item is not none }}'
+                  then:
+                    - action: shell_command.bambu_record_spool_history
+                      data:
+                        payload: |-
+                          {{ dict(history_item,
+                             fingerprint=active.fingerprint,
+                             print_name=active.get('print_name', 'Unknown'),
+                             print_result=active.get('print_result', 'Unknown'))
+                             | to_json | base64_encode }}
+                      response_variable: history
+                    - if:
+                        - condition: template
+                          value_template: '{{ history.returncode != 0 }}'
+                      then:
+                        - stop: SQLite history recording failed
+                          error: true
+
           # Remove processed data after successful accounting
           - action: shell_command.bambu_clear_active_print
             data:
