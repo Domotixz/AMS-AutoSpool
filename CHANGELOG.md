@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased
+## v0.4.0-beta (2026-12-09)
 
+- Added persistent SQLite booking history, keyed by print fingerprint and spool ID.
+- Integrated history recording after successful Spoolman updates, with error handling before active-state cleanup.
+- Added database setup and upgrade instructions.
+- Maintainer confirmed failed-print accounting and manual history recovery. Independent clean installation and full dashboard verification remain pending.
+- Printer-initiated prints remain unsupported for reliable automatic accounting; stale metadata may be used. Start prints from Bambu Studio.
 - Added an optional read-only SQLite print history web dashboard with a dark Dutch interface, statistics, charts, filters, sorting, CSV export and automatic refresh.
 - Added Docker Compose deployment on host port 8288 and installation documentation.
 
