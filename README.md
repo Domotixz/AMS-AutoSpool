@@ -10,6 +10,10 @@ AMS AutoSpool uses NFC tags to manage individual filament spools in Spoolman and
 
 Each spool has its own record, so you can track two rolls of the same filament separately. The setup also uses Bambu Studio slicer estimates to deduct filament consumption from the corresponding Spoolman records after a completed print.
 
+## Spoolman inventory
+
+![Spoolman filament inventory](spoolman-inventory.png)
+
 ## Installation
 
 Follow the [installation guide](docs/installation.md). The core filament management features require Home Assistant, the Bambu Lab integration, Spoolman and compatible printer/AMS hardware. The reference setup uses a Bambu Lab P2S with an AMS 2 Pro.
@@ -17,6 +21,8 @@ Follow the [installation guide](docs/installation.md). The core filament managem
 No particular desktop operating system is required for NFC identification, AMS configuration, spool inventory or the dashboard. Automatic print consumption tracking additionally uses Bambu Studio and a Python watcher on the computer running the slicer. The watcher uses standard Python libraries; its Bambu Studio file discovery has been validated on macOS only. Other desktop platforms have not yet been validated.
 
 ## Optional AMS spool dashboard
+
+![Home Assistant AMS spool dashboard](homeassistant-dashboard.png)
 
 See the [AMS dashboard setup](docs/ams-dashboard.md) to display the assigned spools and remaining filament in Home Assistant.
 
@@ -37,5 +43,7 @@ The optional Python label generator supports the DYMO LabelWriter 400 with 99012
 QR spool assignment is experimental and still requires end-to-end validation.
 
 ## Optional graphical Label Manager (Java)
+
+![AMS AutoSpool Java Label Manager](java-label-manager.png)
 
 The Java Swing Label Manager provides a single window for selecting a tagged spool from Spoolman, choosing DYMO 99012 or 99017, selecting a full label or QR-only label, and previewing or printing it. Java 8 or newer is required; Python is not required for this label tool. Printing uses CUPS; platform-specific installation and tested environments are described in the linked instructions. See the [Java Label Manager instructions](docs/installation.md#optional-java-label-manager). [Download the Java Label Manager (v0.3.0-beta)](https://github.com/Domotixz/AMS-AutoSpool/releases/tag/v0.3.0-beta).
