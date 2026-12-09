@@ -31,7 +31,7 @@ The components needed for your selected features must be operational before inst
 
 The reference installation uses Home Assistant Container and Bambu Lab integration version 2.4.1.
 
-For installations with an existing SQLite booking database, see the optional [history dashboard guide](history-dashboard.md).
+The supplied consumption automation requires SQLite history storage; the browser dashboard is optional.
 
 ## 2. System preparation
 
@@ -138,6 +138,23 @@ The directory must be writable by Home Assistant.
 Python 3 must be available within the Home Assistant runtime environment.
 
 Validate the Home Assistant configuration and restart Home Assistant.
+
+### SQLite history storage (required for the supplied consumption automation)
+
+For Home Assistant Container on a Linux Docker host, create the persistent database directory and an empty database file without overwriting existing data:
+
+    mkdir -p /opt/ams-autospool-db
+    touch /opt/ams-autospool-db/ams-autospool.sqlite
+
+Add this volume to the existing Home Assistant Compose service's volumes list:
+
+    - /opt/ams-autospool-db:/data
+
+Ensure the Home Assistant runtime has write access to the directory and database file. Copy `scripts/ams_autospool_history.py` from the repository into the Home Assistant configuration directory as `ams_autospool_history.py`. The script expects `/data/ams-autospool.sqlite` and creates the booking table on the first successful registration. Recreate the Home Assistant container using your existing Compose configuration to apply the mount; do not replace its other volumes. The supplied shell commands must be loaded before enabling the consumption automation.
+
+The recorder stores one row per fingerprint and spool ID after a successful Spoolman update. A history write failure stops processing before active-state cleanup; Spoolman may already have been updated. Do not manually increment spool consumption while recovery is pending. Back up the database with your persistent application data. Other Home Assistant deployment types have not been validated.
+
+The browser dashboard is optional; see [history dashboard setup](history-dashboard.md). It requires at least one recorded booking to display history.
 
 ## 6. Configure Home Assistant automations
 
