@@ -16,6 +16,12 @@ Each spool has its own record, so you can track two rolls of the same filament s
 
 ![Spoolman filament inventory](spoolman-inventory.png)
 
+## System architecture
+
+![AMS AutoSpool system architecture](architecture.png)
+
+See the [technical architecture documentation](docs/architecture.md) for details.
+
 ## Installation
 
 Follow the [installation guide](docs/installation.md). The core filament management features require Home Assistant, the Bambu Lab integration, Spoolman and compatible printer/AMS hardware. The reference setup uses a Bambu Lab P2S with an AMS 2 Pro.
