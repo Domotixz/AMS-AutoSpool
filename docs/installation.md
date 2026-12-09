@@ -31,6 +31,8 @@ The components needed for your selected features must be operational before inst
 
 The reference installation uses Home Assistant Container and Bambu Lab integration version 2.4.1.
 
+For installations with an existing SQLite booking database, see the optional [history dashboard guide](history-dashboard.md).
+
 ## 2. System preparation
 
 Download the AMS AutoSpool repository from GitHub.
