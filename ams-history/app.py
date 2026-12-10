@@ -12,6 +12,10 @@ class Handler(BaseHTTPRequestHandler):
     with sqlite3.connect(Path(DB).as_uri()+'?mode=ro',uri=True,timeout=5) as conn:
      conn.row_factory=sqlite3.Row
      rows=[dict(r) for r in conn.execute('SELECT * FROM spool_bookings ORDER BY recorded_at_utc DESC')]
+    for row in rows:
+     parts=row['filament'].split()
+     if len(parts)>=2 and parts[0].casefold()==parts[1].casefold():
+      row['filament']=' '.join(parts[1:])
     if path=='/api/history': data=json.dumps(rows).encode(); typ='application/json'
     else:
      out=io.StringIO(); fields=['fingerprint','spool_id','recorded_at_utc','print_name','print_result','filament','print_weight','used_weight','remaining_weight']; w=csv.DictWriter(out,fieldnames=fields); w.writeheader(); w.writerows(rows); data=out.getvalue().encode(); typ='text/csv; charset=utf-8'
