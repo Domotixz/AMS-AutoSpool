@@ -10,7 +10,7 @@ AMS AutoSpool uses NFC tags to manage individual filament spools in Spoolman and
 2. Scan the tag, then insert the spool into an empty AMS slot within 60 seconds.
 3. Home Assistant retrieves the spool's filament profile, configures the AMS slot with its material, color and nozzle temperature range, and records the spool's location in Spoolman.
 
-Each spool has its own record, so you can track two rolls of the same filament separately. The setup also uses Bambu Studio slicer estimates to deduct filament consumption from the corresponding Spoolman records after a completed print, and updates each spool's "last used" time.
+Each spool has its own record, so you can track two rolls of the same filament separately. The setup also uses Bambu Studio slicer estimates to deduct filament consumption from the corresponding Spoolman records after a completed print, and updates each spool's "last used" time. When a print starts, it warns you if a spool does not hold enough filament.
 
 ## Spoolman inventory
 

@@ -390,6 +390,8 @@ When the printer starts running, AMS AutoSpool retrieves the latest received sli
 
 During printing, the automation stores the print progress.
 
+If a spool holds less filament than the print needs, a Home Assistant notification appears when the print starts. To receive it on your phone, replace `persistent_notification.create` in `print_consumption.yaml` with your own notify action, for example `notify.mobile_app_your_phone`. The `title` and `message` fields stay the same.
+
 After successful completion, the estimated filament consumption is deducted from the corresponding Spoolman inventory.
 
 Verify that the recorded consumption matches the slicer estimates and that the last-used time of each spool involved has been updated in Spoolman.

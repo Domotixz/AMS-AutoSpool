@@ -190,6 +190,9 @@ When the printer transitions to running, the consumption automation:
 6. Verifies that the filament materials match.
 7. Requires a valid assignment for every filament entry.
 8. Persists the active print state.
+9. Sends a notification for every spool whose remaining weight in Spoolman is lower than the estimated consumption.
+
+The warning does not pause or stop the print. Consumption of several filament entries on the same spool is added together. Spools without a known remaining weight are skipped.
 
 The current implementation supports AMS index 0.
 

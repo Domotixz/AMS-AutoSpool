@@ -208,6 +208,10 @@ Every filament entry must have a valid spool assignment.
 
 The automation does not require identical slicer and Spoolman colors.
 
+### No warning when a spool is almost empty
+
+The warning is sent only when the print has been registered and the estimated consumption exceeds the remaining weight in Spoolman. Check that the remaining weight is correct and that current print data was received from Bambu Studio. With outdated print data, the warning can be missing or wrong.
+
 ### Last-used time is not updated
 
 If the weight is updated but the last-used time is not, check that both `rest.yaml` and the print consumption automation are the current versions, and that the REST commands were reloaded after the change.
