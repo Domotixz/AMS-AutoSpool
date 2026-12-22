@@ -152,6 +152,44 @@ actions:
                 Print: {{ print_name }}
                 {{ usage | to_json }}
 
+          # Warn when a spool does not hold enough filament
+          - variables:
+              shortages: |-
+                {% set ns = namespace(items=[]) %}
+                {% for group in usage | groupby('spool_id') %}
+                  {% set s = spoolman.content
+                    | selectattr('id', 'equalto', group.grouper)
+                    | first %}
+                  {% set needed = group.list
+                    | sum(attribute='weight') %}
+                  {% set remaining = s.get('remaining_weight') %}
+                  {% if is_number(remaining)
+                    and needed > remaining | float %}
+                    {% set ns.items = ns.items + [{
+                      'slot': group.list[0].slot,
+                      'filament': s.filament.get('name')
+                        or 'Spool ' ~ s.id,
+                      'needed': needed | round(1),
+                      'remaining': remaining | float | round(1)
+                    }] %}
+                  {% endif %}
+                {% endfor %}
+                {{ ns.items }}
+
+          - if:
+              - condition: template
+                value_template: '{{ shortages | count > 0 }}'
+            then:
+              - action: persistent_notification.create
+                continue_on_error: true
+                data:
+                  title: AMS AutoSpool - not enough filament
+                  message: |-
+                    Print: {{ print_name }}
+                    {% for s in shortages -%}
+                    Slot {{ s.slot }}, {{ s.filament }}: needs {{ s.needed }} g, {{ s.remaining }} g left.
+                    {% endfor %}
+
       # ==================================================
       # PHASE 2: PRINT PROGRESS
       # ==================================================
