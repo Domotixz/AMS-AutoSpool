@@ -48,11 +48,15 @@ spoolman_clear_location:
   payload: '{"location": "Storage"}'
   timeout: 10
 
-# Set absolute consumed weight for idempotent accounting
+# Set absolute consumed weight and last-used time for idempotent accounting
 spoolman_set_used_weight:
   url: "http://YOUR_SPOOLMAN_IP:7912/api/v1/spool/{{ spool_id }}"
   method: PATCH
   content_type: "application/json"
   payload: >-
-    {{ {"used_weight": used_weight | float} | to_json }}
+    {% set data = {"used_weight": used_weight | float} %}
+    {% if last_used | default(none) %}
+      {% set data = dict(data, last_used=last_used) %}
+    {% endif %}
+    {{ data | to_json }}
   timeout: 10

@@ -296,7 +296,8 @@ actions:
                          active,
                          targets=targets,
                          booking_details=booking_details,
-                         print_result=trigger.id
+                         print_result=trigger.id,
+                         last_used=utcnow().isoformat()
                        ) | to_json | base64_encode }}
                 response_variable: saved
 
@@ -318,7 +319,8 @@ actions:
               {{ active.targets is defined
                  and active.targets | count > 0 }}
 
-          # Apply absolute consumed weights to Spoolman
+          # Apply absolute consumed weights and the time the print
+          # ended (kept across recovery) to Spoolman
           - repeat:
               for_each: '{{ active.targets }}'
               sequence:
@@ -326,6 +328,9 @@ actions:
                   data:
                     spool_id: '{{ repeat.item.spool_id }}'
                     used_weight: '{{ repeat.item.used_weight }}'
+                    last_used: >-
+                      {{ active.get('last_used')
+                         or utcnow().isoformat() }}
                   response_variable: booking
 
                 # Preserve active state if accounting fails

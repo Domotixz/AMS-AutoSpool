@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Spoolman's "last used" time is now updated for every spool involved when print consumption is booked, for completed and failed prints. Requires updating both `rest.yaml` and `print_consumption.yaml`.
+
 ## v0.4.0-beta (2026-12-09)
 
 - Added persistent SQLite booking history, keyed by print fingerprint and spool ID.
