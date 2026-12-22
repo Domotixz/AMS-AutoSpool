@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Spoolman's "last used" time is now updated for every spool involved when print consumption is booked, for completed and failed prints. Requires updating both `rest.yaml` and `print_consumption.yaml`.
+- Maintainer verified the update with a completed single-color print. Failed prints and recovery after a restart have not yet been verified for this change.
+- Documented the last-used time, the upgrade steps and errors caused by an unreplaced `YOUR_SPOOLMAN_IP` placeholder.
 
 ## v0.4.0-beta (2026-12-09)
 

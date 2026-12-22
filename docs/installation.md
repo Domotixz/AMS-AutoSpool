@@ -105,7 +105,7 @@ For NFC-based management only, configure the REST commands and the NFC and spool
 
 Copy `homeassistant/rest.yaml` to the Home Assistant configuration directory.
 
-Replace every occurrence of `YOUR_SPOOLMAN_IP` with the IP address or hostname of your Spoolman server.
+Replace every occurrence of `YOUR_SPOOLMAN_IP` with the IP address or hostname of your Spoolman server. Do this again whenever you replace the file with a newer version; otherwise all communication with Spoolman fails.
 
 If necessary, adjust the port number. The default configuration uses port 7912.
 
@@ -114,6 +114,10 @@ Add the following entry to `configuration.yaml`:
     rest_command: !include rest.yaml
 
 If REST commands are already configured, merge the supplied commands into your existing configuration instead of creating a duplicate configuration entry.
+
+After later changes to `rest.yaml`, reload the REST commands from the Home Assistant YAML tools or restart Home Assistant.
+
+When upgrading from v0.4.0-beta or earlier, update both `rest.yaml` and the `print_consumption.yaml` automation. Both are needed to update the last-used time after a print.
 
 ## 5. Configure Home Assistant shell commands
 
@@ -388,7 +392,7 @@ During printing, the automation stores the print progress.
 
 After successful completion, the estimated filament consumption is deducted from the corresponding Spoolman inventory.
 
-Verify that the recorded consumption matches the slicer estimates.
+Verify that the recorded consumption matches the slicer estimates and that the last-used time of each spool involved has been updated in Spoolman.
 
 ## 12. Important limitations
 
