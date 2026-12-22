@@ -18,6 +18,8 @@ Do not manually execute consumption accounting actions without understanding the
 | No print data is received | Python watcher or webhook |
 | Print consumption is not registered | Print consumption automation |
 | Incorrect remaining filament weight | Print data or spool mapping |
+| Last-used time is not updated after a print | REST commands and print consumption automation |
+| Log errors mention `YOUR_SPOOLMAN_IP` | Placeholder address left in `rest.yaml` |
 | New prints are not registered | Persistent active print state |
 | Watcher stops after logout | Watcher process supervisor (LaunchAgent on macOS) |
 
@@ -206,6 +208,12 @@ Every filament entry must have a valid spool assignment.
 
 The automation does not require identical slicer and Spoolman colors.
 
+### Last-used time is not updated
+
+If the weight is updated but the last-used time is not, check that both `rest.yaml` and the print consumption automation are the current versions, and that the REST commands were reloaded after the change.
+
+If Home Assistant logs a timeout or connection error for `http://YOUR_SPOOLMAN_IP:7912`, the placeholder in `rest.yaml` was not replaced. Enter your Spoolman address and reload the REST commands. A print that finished in the meantime has not been accounted for and remains in the active print state. Check this state (section 14) before starting another print.
+
 ## 14. Inspecting active print state
 
 For the reference Docker installation, execute:
@@ -221,8 +229,9 @@ The file may contain the following properties:
 | progress | Latest recorded print percentage |
 | usage | Associated spool IDs and expected consumption |
 | targets | Absolute accounting targets |
+| last_used | UTC time sent to Spoolman as the last-used time |
 
-The targets property is added when consumption accounting begins.
+The targets and last_used properties are added when consumption accounting begins.
 
 The absence of an active print file is normal when no print is registered and no accounting operation is pending.
 

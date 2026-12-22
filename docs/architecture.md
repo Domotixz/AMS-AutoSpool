@@ -235,11 +235,17 @@ For each spool, the new absolute used weight is calculated:
 
 The calculated targets are persisted before any inventory updates are performed.
 
+### Last-used time
+
+When accounting begins, normally as soon as the print ends, the automation persists the current UTC time as `last_used` together with the targets. For every spool involved, `last_used` is sent to Spoolman in the same request as the used weight. This applies to both completed and failed prints.
+
+Scanning a spool also updates its last-used time, as described in the NFC workflow.
+
 ## 14. Interrupted accounting recovery
 
 The automation updates Spoolman using absolute used weight values rather than repeatedly incrementing consumption.
 
-If accounting is interrupted after the targets have been persisted, Home Assistant can reload and reapply those targets after a restart.
+If accounting is interrupted after the targets have been persisted, Home Assistant can reload and reapply those targets after a restart. The persisted `last_used` time is reused, so recovery does not change it to the time of the restart.
 
 This design is intended to make accounting retries idempotent, provided that no other process modifies the affected spool weights.
 
